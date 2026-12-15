@@ -1,0 +1,283 @@
+================================================================================
+AI-BASED EV VEHICLE HEALTH MONITORING SYSTEM (Vahan_AiQ + EVHealthAI)
+COMPLETE PROJECT DEVELOPMENT, REDESIGN, BACKEND INTEGRATION & RUN DOCUMENTATION
+================================================================================
+
+Document Location : steps.txt (Project Root Directory)
+Frontend Directory: frontend/ (Vite + React + Tailwind CSS + Recharts + Axios)
+Backend Directory : backend/  (Python + Flask + scikit-learn + XGBoost + TensorFlow + Plotly)
+Reference Sources : frotendmain/ (Original CRA Frontend - Preserved Untouched)
+                    EVHealthAI-main.zip (Original Backend ZIP - Preserved Untouched)
+
+
+================================================================================
+SECTION 1: PROJECT OVERVIEW
+================================================================================
+
+1.1 What the Application Does
+-----------------------------
+Vahan_AiQ (powered by the EVHealthAI Python/ML backend) is a full-stack
+Electric Vehicle (EV) Health Monitoring and Predictive Maintenance Dashboard.
+All vehicle records, predictions, driving simulations, risk distributions,
+Plotly visualizations, and cost savings calculations are served strictly by the
+Flask backend — zero dummy predictions or offline fallback metrics exist on the
+frontend.
+
+Supported Vehicle Categories (Global Unified Selector):
+- Car (4 models)           : Tata Nexon EV Max, MG ZS EV Exclusive,
+                             Hyundai Ioniq 5, BYD Atto 3
+- Bike (3 models)          : Ola S1 Pro Gen 2, Ather 450X Pro, TVS iQube ST
+- Truck (3 models)         : Tata Ace EV, Mahindra Treo Zor, Euler HiLoad EV
+- Random / Custom          : Random/specific dataset EVs from `ev_health_data.csv`
+                             (500 vehicles, EV_0001..EV_0500) + user-created
+                             custom vehicles added via manual sensor entry form
+
+1.2 How the System Works End-to-End
+-----------------------------------
+1. On load, React calls `GET /api/health`, `GET /api/vehicles`, `GET /api/scenarios`,
+   and `GET /api/ml-info` via Axios (`frontend/src/services/evApi.js`).
+   If Flask is unreachable, the UI renders a `BACKEND DISCONNECTED` error panel
+   with a Retry button instead of displaying fake data.
+2. Selecting any vehicle in the top global selector updates the single source of
+   truth (`cv`) across the entire dashboard and triggers `POST /api/predict` +
+   `POST /api/dashboard-data`.
+3. Selecting `Random / Custom` lets users load a random dataset vehicle from
+   `backend/data/ev_health_data.csv` (`GET /api/random-vehicle`), generate 6
+   vehicle-specific interactive Plotly HTML charts via `predict_and_visualize.py`,
+   view them inside an embedded responsive iframe viewer (`GET /api/visualizations/...`),
+   or click `+ Add New Vehicle (Manual Sensors)` (`POST /api/vehicles`).
+4. Inside the unified `Live Predict & Simulator` tab (`UnifiedStudio.jsx`), sliders
+   initialize from the selected vehicle's real sensors, call `POST /api/predict`
+   (`LIVE FLASK ML`), optionally save changes explicitly (`PUT /api/vehicles/:id`),
+   and feed directly into the Linked Driving Simulator (`POST /api/simulate`)
+   below it with baseline vs simulated comparisons.
+5. In `Diagnostics`, the redesigned Component Health Radar (`RadialBarChart`)
+   renders 4 distinct high-contrast colors (Battery `#10b981`, Motor `#38bdf8`,
+   Brakes `#f59e0b`, Overall `#a855f7`) with a custom clean percentage tooltip.
+6. In `Charging & Savings` (`ChargingAndSavings.jsx`), charging telemetry is
+   computed dynamically from the selected vehicle, alongside the Monthly EV Savings
+   & Running Cost Estimator (`POST /api/savings-estimate`).
+
+
+================================================================================
+SECTION 2: ORIGINAL REFERENCE ANALYSIS & UPGRADE SUMMARY
+================================================================================
+
+2.1 Original Issues Identified & Resolved
+-----------------------------------------
+1. Git LFS Pointers in `EVHealthAI-main.zip`: `models/*` contained 128-134 byte
+   LFS pointers; regenerated all real models via `train_models.py` on
+   `data/ev_health_data.csv` (100,000 rows).
+2. Broken `predict_and_visualize.py`: Fixed nested duplicate class syntax,
+   added feature engineering (`engineer_dataset_features`), and added per-vehicle
+   output directories (`backend/visualizations/<vehicle_id>/`) so charts always
+   belong to the requested `vehicle_id`.
+3. `requirements.txt` & `app.py` Compatibility: Added `Flask` and `flask-cors`,
+   updated pins for Python 3.13, fixed `LabelEncoder` alphabetical class mapping
+   in `risk_probabilities`, fixed `/api/chat` payload forwarding, loaded
+   `lstm_forecaster.h5` with `compile=False`, and eliminated random fake noise
+   in `/api/dashboard-data`.
+4. Eliminated Hardcoded Frontend Vehicles & Fake Fallbacks: Moved the 10 preset
+   vehicles (4 Cars, 3 Bikes, 3 Trucks) into `backend/data/vehicles_store.json`,
+   removed `LOCAL ESTIMATE` formulas, and enforced strict live backend errors.
+5. Merged `Live Predict` & `Simulator` into one unified vehicle-bound tab.
+6. Fixed Component Health Radar identical-green rings & `8o` tooltip typo.
+7. Fixed Navigation Tab Bar Overlap: Converted `.tabs`/`.tab-bar` to horizontal scrolling flex (`flex: 0 0 auto; min-width: max-content; white-space: nowrap; gap: 8px;`) with inline `.tab-new` badges so tab labels never collide.
+8. Added Reactive 4-Slider Monthly EV Savings Calculator (`ChargingAndSavings.jsx`): Live range sliders + numeric inputs for Daily Distance (5-300 km/day), Fuel Price (₹70-150/L), Conventional Mileage (5-65 km/L), and Electricity Rate (₹3-25/kWh + Solar/Grid/Fast DC presets), synced directly to the selected EV's battery capacity, range, and kWh/km consumption.
+9. Made every grid, selector, form, chart, iframe, and chat drawer responsive
+   across desktop, tablet (`<= 960px`), and mobile (`<= 640px`) viewports while
+   preserving the original single Vahan_AiQ dark-teal aesthetic.
+
+
+================================================================================
+SECTION 3: FINAL TECHNOLOGY STACK
+================================================================================
+
+Frontend (`frontend/`):
+- React 19.2.0 & React DOM 19.2.0
+- Vite 6.0.11 (`@vitejs/plugin-react` 4.3.4)
+- Axios 1.7.9 (`apiClient.js`, `evApi.js`)
+- Recharts 3.4.1 (RadialBarChart, AreaChart, LineChart, BarChart)
+- Lucide React 0.554.0
+- Tailwind CSS 3.4.1 + PostCSS 8.5.6 + Autoprefixer 10.4.22 + `dashboard.css`
+- Web Audio API, Web Speech API, HTML5 Canvas, Inline SVG
+
+Backend (`backend/`):
+- Python 3.13.7 (`backend/venv`), Flask 3.1.3, Flask-CORS 6.0.5
+- scikit-learn 1.9.1 (RandomForestRegressor, IsolationForest, StandardScaler, LabelEncoder)
+- XGBoost 3.4.1 (XGBClassifier)
+- TensorFlow 2.22.0 / Keras 3.16.0 (LSTM Forecaster)
+- Plotly 7.2.0 (`predict_and_visualize.py` HTML chart generation + bundled `plotly.min.js`)
+- pandas 3.1.2, NumPy 2.5.5, SciPy 1.18.1, joblib 1.6.0
+
+Persistence & Dataset:
+- `backend/data/ev_health_data.csv` (100,000 rows, 500 EVs x 200 days)
+- `backend/data/vehicles_store.json` (4 Cars, 3 Bikes, 3 Trucks + custom vehicles)
+- `backend/models/*` (serialized `.pkl`, `.h5`, `metrics.json`)
+- `backend/visualizations/<vehicle_id>/*.html` (per-vehicle Plotly HTML charts)
+
+
+================================================================================
+PART 1: PROJECT INITIALIZATION AND FOLDER CREATION
+================================================================================
+
+Step 1.1: Create Root Workspace & Subdirectories
+------------------------------------------------
+  mkdir EV-Health-Monitoring-System
+  cd EV-Health-Monitoring-System
+  mkdir frontend
+  mkdir backend
+
+Step 1.2: Extract Backend Reference ZIP into `backend/`
+-------------------------------------------------------
+  PowerShell:
+    Expand-Archive -LiteralPath .\EVHealthAI-main.zip -DestinationPath .\temp_extract -Force
+    Copy-Item -Path .\temp_extract\EVHealthAI-main\* -Destination .\backend\ -Recurse -Force
+    Copy-Item -Path .\temp_extract\EVHealthAI-main\.gitignore -Destination .\backend\ -Force
+    Copy-Item -Path .\temp_extract\EVHealthAI-main\.gitattributes -Destination .\backend\ -Force
+    Remove-Item -Path .\temp_extract -Recurse -Force
+
+Step 1.3: Install Backend Dependencies & Train Models
+-----------------------------------------------------
+  cd backend
+  python -m venv venv
+  .\venv\Scripts\Activate.ps1
+  python -m pip install --upgrade pip
+  pip install -r requirements.txt
+  python train_models.py
+
+Step 1.4: Install Frontend Dependencies
+---------------------------------------
+  cd ..\frontend
+  npm install
+  # Installs react, react-dom, axios, recharts, lucide-react, vite, tailwindcss
+
+
+================================================================================
+PART 2: COMPLETE FRONTEND STRUCTURE & FILE BREAKDOWN (`frontend/`)
+================================================================================
+
+2.1 Actual Frontend Folder Structure
+------------------------------------
+frontend/
+├── public/
+│   ├── favicon.ico
+│   ├── logo192.png
+│   ├── logo512.png
+│   ├── manifest.json
+│   └── robots.txt
+├── src/
+│   ├── components/
+│   │   ├── EVDashboard_Pro.jsx          Main dashboard, global 4-category selector,
+│   │   │                                Radar chart fix, Analytics, SOS, ML Explained
+│   │   ├── AddVehicleModal.jsx          Manual telemetry entry modal (POST /api/vehicles)
+│   │   ├── DatasetVisualizationViewer.jsx Embedded Plotly HTML iframe viewer & picker
+│   │   ├── UnifiedStudio.jsx            Merged Live Predict (top) + Linked Simulator &
+│   │   │                                Driving Scenarios (bottom) bound to active EV
+│   │   ├── ChargingAndSavings.jsx       Dynamic EV charging status & 4-slider Monthly
+│   │   │                                EV vs Fuel Savings Calculator + BarChart
+│   │   ├── VehicleIllustrations.jsx     Dynamic Car/Bike/Truck SVGs + RoadCarSVG
+│   │   ├── Gauges.jsx                   Gauge2, LiveGauge SVGs & SimChart canvas
+│   │   └── ChatAssistant.jsx            Floating AI chat button & drawer
+│   ├── data/
+│   │   └── vehicles.js                  CHARGING_STATIONS list (zero dummy vehicles)
+│   ├── services/
+│   │   ├── apiClient.js                 Axios instance reading VITE_API_URL
+│   │   └── evApi.js                     All Flask API methods + buildVehiclePayload()
+│   ├── styles/
+│   │   └── dashboard.css                Dark obsidian + teal theme, overlap-free tab bar,
+│   │                                    1024/960/640px responsive breakpoints
+│   ├── utils/
+│   │   ├── helpers.js                   hc, hl, fmtK, riskColor
+│   │   ├── soundEngine.js               Web Audio API alerts
+│   │   └── voiceEngine.js               Web Speech API TTS alerts
+│   ├── App.jsx                          Root component rendering EVDashboard_Pro
+│   ├── index.css                        Tailwind v3 directives
+│   └── main.jsx                         ReactDOM mount into #root
+├── .env                                 VITE_API_URL=http://localhost:5000/api
+├── .env.example                         Environment template
+├── .gitignore
+├── index.html                           Vite HTML template + Google Fonts
+├── package.json
+├── postcss.config.js
+├── tailwind.config.js
+└── vite.config.js
+
+2.2 Frontend Application Flow & Calculator Behavior
+--------------------------------------------------
+1. `main.jsx` -> `<App />` -> `<EVDashboard_Pro />` (preserving the single dark
+   obsidian + teal Vahan_AiQ theme).
+2. Mount `useEffect` calls `initializeSystem()` (`GET /api/health`, `/api/vehicles`,
+   `/api/scenarios`, `/api/ml-info`). If offline, renders `Backend Disconnected`
+   with `Retry Backend Connection`.
+3. Top bar category selection (`Car`, `Bike`, `Truck`, `Random / Custom`) sets `cv`
+   as the single source of truth and updates every tab simultaneously.
+4. `UnifiedStudio.jsx` initializes its 5 sliders from `cv`, runs `POST /api/predict`
+   on changes, allows explicit `Save Sensors to Vehicle` (`PUT /api/vehicles/:id`),
+   and runs `POST /api/simulate` for driving scenarios directly below.
+5. `ChargingAndSavings.jsx` reads `cv.batteryCapacity`, `cv.range`, and explicit
+   consumption/efficiency (computing `kWh/km = Battery Capacity / Driving Range`
+   when needed) and updates daily/monthly/annual/5-yr petrol vs EV expenses,
+   savings %, full charges/month, CO2 reduction, and Recharts BarChart on every
+   slider movement with zero Calculate button required.
+
+
+================================================================================
+PART 3: BACKEND ARCHITECTURE & API ENDPOINTS (`backend/`)
+================================================================================
+
+File Inventory:
+- `backend/app.py`                     : Flask REST server & validation layer
+- `backend/predict_and_visualize.py`   : Per-vehicle Plotly HTML generator
+- `backend/train_models.py`            : Trains RF, XGBoost, Isolation Forest, LSTM
+- `backend/generate_data.py`           : Generates `data/ev_health_data.csv`
+- `backend/data/vehicles_store.json`   : Persistent catalog (4 Cars, 3 Bikes, 3 Trucks, Custom)
+- `backend/data/ev_health_data.csv`    : 100,000-row dataset (500 EVs)
+- `backend/models/*`                   : Trained `.pkl`, `.h5`, `metrics.json`
+- `backend/visualizations/<id>/*.html` : Generated per-vehicle Plotly charts
+
+Flask API Routes:
+- `GET  /api/health`                              -> Model & dataset health status
+- `GET  /api/vehicles`                            -> All stored preset + custom vehicles
+- `GET  /api/vehicles/<vehicle_id>`               -> Stored or dataset vehicle + prediction
+- `POST /api/vehicles`                            -> Validate & persist new custom vehicle
+- `PUT  /api/vehicles/<vehicle_id>`               -> Explicitly persist sensor updates
+- `GET  /api/random-vehicle`                      -> Random/specific CSV EV + Plotly HTML generation
+- `GET  /api/visualizations/plotly.min.js`        -> Bundled Plotly.js (offline-safe)
+- `GET  /api/visualizations/<vehicle_id>/<file>`  -> Securely serve vehicle HTML chart
+- `POST /api/predict`                             -> RF health, XGBoost risk, Isolation Forest anomaly
+- `POST /api/dashboard-data`                      -> Historical trends, deterministic/LSTM forecast, alerts
+- `GET  /api/scenarios`                           -> Documented driving scenario definitions
+- `POST /api/simulate`                            -> Scenario simulation through ML models + delta
+- `POST /api/savings-estimate`                    -> EV vs Petrol monthly/annual cost & CO2 estimator
+- `GET  /api/ml-info`                             -> Real `metrics.json` + RF feature importances
+- `POST /api/chat`                                -> Vehicle-synced diagnostic assistant
+
+
+================================================================================
+PART 4: INSTALLATION, EXECUTION & VERIFICATION
+================================================================================
+
+Run Commands (Two Terminals from `c:\Users\ASUS\Desktop\EV`):
+
+Terminal 1 (Backend):
+  cd backend
+  .\venv\Scripts\python.exe app.py
+
+Terminal 2 (Frontend):
+  cd frontend
+  npm run dev
+
+Open in Browser:
+  http://localhost:5173/ (or Vite's reported Local URL if port 5173 is already in use)
+
+Verified Checks:
+- `GET /api/health` -> `models_loaded: true`, `dataset_loaded: true`, `stored_vehicles_count: 10`, `dataset_vehicles_count: 500`
+- `GET /api/vehicles` -> `car: 4`, `bike: 3`, `truck: 3`, `custom: 0`, `dataset: 500`
+- `GET /api/random-vehicle` -> Verified distinct per-vehicle Plotly HTML generation for `EV_0001` (66.06%) vs `EV_0125` (65.04%) + offline `plotly.min.js` serving
+- `POST /api/vehicles` & `PUT /api/vehicles/:id` -> Verified 400 validation errors, 201 creation, and history update persistence
+- `POST /api/simulate` -> Verified `high_temp` delta (`-3.85%`, `is_simulated_estimate: true`)
+- `POST /api/savings-estimate` -> Verified positive savings and negative savings warning (`ev_costs_more_than_petrol: true`)
+- `GET /api/ml-info` -> Verified real `metrics.json` and top 10 RF feature importances
+- `frontend`: `npm run build` (`vite build`) transformed 2,371 modules cleanly in 19.01s with zero errors.
+================================================================================

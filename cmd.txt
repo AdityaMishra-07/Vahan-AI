@@ -1,0 +1,191 @@
+================================================================================
+EV VEHICLE HEALTH MONITORING SYSTEM (VidyutCare AI + EVHealthAI)
+COMPLETE END-TO-END RUN COMMANDS:
+  DATA GENERATION -> MODEL TRAINING -> BACKEND SERVER -> FRONTEND -> LIVE UI
+================================================================================
+
+
+================================================================================
+Project Setup On PC
+================================================================================
+1. Create EV folder inside desktop
+2. cmd: git clone {repo link}
+3. cmd: cd backend
+4. cmd: python -m venv venv
+5. cmd: .\venv\Scripts\Activate.ps1
+6. cmd: python -m pip install --upgrade pip
+7. install project dependencies cmd: python -m pip install -r requirements.txt
+8. now before running data set check the all models file cmd : Get-ChildItem
+
+9. cmd: cd frontend
+10. /.env :- put  :- VITE_API_URL=http://localhost:5000/api
+11. cmd: npm install
+
+
+================================================================================
+Start Frontend 
+================================================================================
+
+Terminal 1 
+1. First-time setup (skip `Copy-Item` if `.env` already exists):
+   Copy-Item .env.example .env
+2. cmd: cd frontend
+3. cmd: npm run dev 
+Wait for Vite's Local URL (default `http://localhost:5173/`).
+
+
+================================================================================
+Start Backend
+================================================================================
+
+
+--- STEP 1: Open Terminal 2 & Prepare Backend Environment ---
+From the project root (`c:\Users\ASUS\Desktop\EV`):
+
+1. cmd: cd backend
+2. First-time setup (skip if `venv/` already exists):
+3. Check If `venv/` already exists (already set up in this workspace):
+cmd: python -m venv venv
+cmd: .\venv\Scripts\Activate.ps1
+
+
+--- STEP 2: Generate EV Telemetry Dataset (`generate_data.py`) ---
+Inside `backend/` with venv active:
+
+(venv) cmd : python generate_data.py
+Output: Creates `backend/data/ev_health_data.csv` (100,000 rows, 500 vehicles).
+
+
+--- STEP 3: Train ML Models (`train_models.py`) ---
+Inside `backend/` right after data generation:
+
+cmd: python train_models.py
+Output: Trains Random Forest, XGBoost, Isolation Forest, and Keras LSTM and saves all 8 artifacts into `backend/models/`.
+
+
+optional
+=> if need to Verify saved models
+Before generating predictions, let's verify that all model files were created.
+cmd: Get-ChildItem .\models
+
+
+--- STEP 4: Generate Visualizations---
+
+1. Run predictions and generate visualizations (Now we're ready for the final pipeline script.)
+Run this command in the same terminal
+cmd: python predict_and_visualize.py
+
+2. Open your dashboard visualizations (open html files to visualize result)
+cmd : explorer .\visualizations
+
+3. Verify the output
+After opening the folder, 
+cmd: Get-ChildItem .\visualizations
+
+Don't change anything else yet. First, confirm that the visualization HTML files open correctly in your browser
+
+
+--- STEP 5: Start Flask + ML Backend Server (`app.py`) ---
+
+1. Inspect app.py before running it
+Let's check the application code first so we can identify its dependencies and avoid unnecessary errors.
+Run this command in your VS Code terminal
+cmd :Get-Content .\app.py
+
+2. Start the Flask application
+(env) cmd: python app.py
+
+Wait for:
+  Models and dataset loaded successfully!
+  Starting Flask server on http://localhost:5000
+
+Optional health check (PowerShell):
+  Invoke-RestMethod -Uri http://localhost:5000/api/health -Method Get
+
+=> keep server on 
+
+================================================================================
+Test APIs via Terminal
+================================================================================
+
+--- STEP 1: Open Terminal 3 ---
+
+1. cmd: cd backend
+2. Activate your existing virtual environment:
+cmd : python -m venv venv
+cmd : .\venv\Scripts\Activate.ps1
+
+3. Run this command:
+cmd: python -c "import joblib; print('\n'.join(joblib.load('models/feature_names.pkl')))"
+
+This will display all the input features expected by your trained models.
+
+=>if error name no mouldule joblib 
+cmd: python -m pip install joblib
+
+4. We have all 24 input features required by your trained ML models.
+Now let's send a real test request to your Flask /api/predict endpoint via Terminal.
+
+
+Step 2: Test the prediction API
+Keep your Flask server running in the second terminal.
+
+In your Third VS Code terminal, copy and run this complete PowerShell command:
+$body = @{
+    vehicle_id = "EV_TEST_001"
+    mileage = 50000
+    charge_cycles = 250
+    ambient_temperature = 28
+    daily_distance = 45
+    battery_voltage = 350
+    battery_temperature = 32
+    battery_current = 40
+    motor_temperature = 55
+    motor_rpm = 3000
+    motor_efficiency = 92
+    brake_temperature = 35
+    brake_pad_thickness = 8
+    brake_pressure = 75
+    day_of_year = 327
+    month = 11
+    days_since_start = 365
+    battery_health_rolling_7d = 90
+    battery_health_rolling_30d = 91
+    motor_health_rolling_7d = 92
+    motor_health_rolling_30d = 93
+    brake_health_rolling_7d = 88
+    brake_health_rolling_30d = 89
+    battery_degradation_rate = -0.01
+    motor_degradation_rate = -0.005
+    battery_health = 90
+    motor_health = 92
+    brake_health = 88
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/predict" -Method POST -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 10
+
+What should happen?
+Your Flask API should:
+1. Receive the vehicle sensor data.
+2. Prepare the 24 ML input features.
+3. Predict overall vehicle health.
+4. Classify the risk level.
+5. Detect possible anomalies.
+6. Generate maintenance recommendations.
+7. Return the results in JSON format.
+
+
+
+
+================================================================================
+2. QUICK App RESTART (WHEN DATA & MODELS ALREADY EXIST)
+================================================================================
+
+Terminal 1 (Frontend):
+  cd frontend
+  npm run dev
+
+Terminal 2 (Backend):
+  cd backend
+  .\venv\Scripts\python.exe app.py
+

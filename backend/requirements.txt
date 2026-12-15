@@ -1,0 +1,27 @@
+# EVHealthAI - Required Python Libraries
+
+# Web API
+Flask>=3.0.0
+flask-cors>=4.0.0
+
+# Core Data Science
+pandas>=2.2.0
+numpy>=1.26.0
+scipy>=1.11.1
+
+# Machine Learning
+scikit-learn>=1.5.0
+xgboost>=2.0.0
+joblib>=1.3.1
+
+# Deep Learning
+tensorflow>=2.18.0
+
+# Visualization
+plotly>=5.15.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# Utilities
+python-dateutil>=2.8.2
+pytz>=2023.3
