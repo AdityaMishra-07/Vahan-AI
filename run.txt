@@ -1,5 +1,5 @@
 ================================================================================
-EV VEHICLE HEALTH MONITORING SYSTEM (VidyutCare AI + EVHealthAI)
+EV VEHICLE HEALTH MONITORING SYSTEM (Vaha Ai)
 COMPLETE END-TO-END RUN COMMANDS:
   DATA GENERATION -> MODEL TRAINING -> BACKEND SERVER -> FRONTEND -> LIVE UI
 ================================================================================
@@ -9,7 +9,7 @@ COMPLETE END-TO-END RUN COMMANDS:
 Project Setup On PC
 ================================================================================
 1. Create EV folder inside desktop
-2. cmd: git clone {repo link}
+2. cmd: git clone https://github.com/AdityaMishra-07/Vahan-AI.git
 3. cmd: cd backend
 4. cmd: python -m venv venv
 5. cmd: .\venv\Scripts\Activate.ps1
